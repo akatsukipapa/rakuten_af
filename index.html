@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Affiliate Card Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════ */
+:root {
+  --ink:       #1a1a1f;
+  --ink2:      #2e2e36;
+  --ink3:      #44444f;
+  --muted:     #7a7a8c;
+  --dim:       #b0b0be;
+  --line:      #e4e4ec;
+  --paper:     #f7f7fb;
+  --white:     #ffffff;
+
+  --amz:       #e07b00;
+  --amz-light: #fff4e0;
+  --rkt:       #c8002a;
+  --rkt-light: #fff0f3;
+  --yho:       #e60020;
+  --yho-light: #fff0f2;
+  --accent:    #2d5be3;
+  --accent-l:  #eef2ff;
+
+  --r4: 4px;
+  --r8: 8px;
+  --r12: 12px;
+  --r16: 16px;
+
+  --shadow-s: 0 1px 4px rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.04);
+  --shadow-m: 0 4px 16px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.04);
+  --shadow-l: 0 12px 40px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.04);
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ═══════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════ */
+.app {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  grid-template-rows: 56px 1fr;
+  min-height: 100vh;
+}
+
+/* ─── TOP BAR ─── */
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar-logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.topbar-logo span { color: var(--accent); }
+.topbar-sep { flex: 1; }
+.topbar-hint {
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  border-radius: 100px;
+}
+
+/* ─── LEFT PANEL ─── */
+.panel-left {
+  background: var(--white);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  padding: 0 0 40px;
+}
+
+/* ─── RIGHT PANEL ─── */
+.panel-right {
+  overflow-y: auto;
+  padding: 28px 32px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ═══════════════════════════════════════
+   PANEL SECTIONS
+═══════════════════════════════════════ */
+.section {
+  border-bottom: 1px solid var(--line);
+}
+.section-head {
+  padding: 14px 20px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.section-head:hover { background: var(--paper); }
+.section-num {
+  width: 20px; height: 20px;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: 50%;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.section-num.done { background: #16a34a; }
+.section-num.active { background: var(--accent); }
+.section-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  flex: 1;
+}
+.section-chevron {
+  color: var(--dim);
+  font-size: 10px;
+  transition: transform .2s;
+}
+.section.open .section-chevron { transform: rotate(180deg); }
+.section-body {
+  display: none;
+  padding: 4px 20px 20px;
+}
+.section.open .section-body { display: block; }
+
+/* ═══════════════════════════════════════
+   FORM ELEMENTS
+═══════════════════════════════════════ */
+.field { margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3);
+  margin-bottom: 5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.field input[type="text"],
+.field input[type="url"],
+.field input[type="number"],
+.field textarea {
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r8);
+  color: var(--ink);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-size: 13px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.field input:focus,
+.field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(45,91,227,.12);
+  background: var(--white);
+}
+.field textarea { resize: vertical; min-height: 72px; }
+.field .hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* ─── SERVICE TAG INPUT ─── */
+.tag-input { position: relative; }
+.tag-input input { padding-right: 44px; }
+.tag-badge {
+  position: absolute;
+  right: 8px; top: 50%; transform: translateY(-50%);
+  font-family: 'DM Mono', monospace;
+  font-size: 9px; font-weight: 500;
+  padding: 2px 5px; border-radius: 3px;
+  pointer-events: none;
+}
+.tag-badge.amz { background: var(--amz-light); color: var(--amz); }
+.tag-badge.rkt { background: var(--rkt-light); color: var(--rkt); }
+.tag-badge.pid { background: var(--yho-light); color: var(--yho); }
+.tag-badge.sid { background: var(--yho-light); color: var(--yho); }
+.tag-badge.app { background: var(--accent-l); color: var(--accent); }
+
+/* ═══════════════════════════════════════
+   SEARCH BOX
+═══════════════════════════════════════ */
+.search-wrap {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.search-wrap input {
+  flex: 1;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r8);
+  color: var(--ink);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-size: 13px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.search-wrap input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(45,91,227,.12);
+  background: var(--white);
+}
+.btn-search {
+  background: var(--accent);
+  color: var(--white);
+  border: none;
+  border-radius: var(--r8);
+  padding: 0 16px;
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter .15s;
+}
+.btn-search:hover { filter: brightness(1.1); }
+.btn-search:disabled { opacity: .5; cursor: default; }
+
+/* ─── SEARCH RESULTS ─── */
+.search-results {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.result-item {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r8);
+  cursor: pointer;
+  background: var(--white);
+  transition: border-color .15s, box-shadow .15s;
+  align-items: flex-start;
+}
+.result-item:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(45,91,227,.1);
+}
+.result-item.selected {
+  border-color: var(--accent);
+  background: var(--accent-l);
+}
+.result-img {
+  width: 52px; height: 52px;
+  border-radius: var(--r4);
+  object-fit: cover;
+  background: var(--line);
+  flex-shrink: 0;
+}
+.result-info { flex: 1; min-width: 0; }
+.result-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.result-price {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--rkt);
+  font-weight: 500;
+  margin-top: 3px;
+}
+.result-shop {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── SEARCH STATUS ─── */
+.search-status {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 8px 0;
+  text-align: center;
+}
+.search-status.error { color: var(--rkt); }
+
+/* ═══════════════════════════════════════
+   AMAZON SUPPLEMENT
+═══════════════════════════════════════ */
+.amz-mode-toggle {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mode-btn {
+  flex: 1;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r8);
+  background: var(--paper);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: center;
+  transition: all .15s;
+}
+.mode-btn.active {
+  background: var(--amz-light);
+  border-color: var(--amz);
+  color: var(--amz);
+}
+
+/* ═══════════════════════════════════════
+   COLOR PICKERS
+═══════════════════════════════════════ */
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.color-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.color-field label {
+  font-size: 9px !important;
+  text-align: center;
+  line-height: 1.3;
+  margin-bottom: 0 !important;
+}
+.color-field input[type="color"] {
+  width: 36px; height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r4);
+  padding: 2px;
+  cursor: pointer;
+  background: var(--white);
+}
+
+/* ═══════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border: none;
+  border-radius: var(--r8);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: var(--ink);
+  color: var(--white);
+  width: 100%;
+  justify-content: center;
+  padding: 11px;
+}
+.btn-primary:hover { background: var(--ink2); }
+.btn-generate {
+  background: var(--accent);
+  color: var(--white);
+  width: 100%;
+  justify-content: center;
+  padding: 13px;
+  font-size: 14px;
+  border-radius: var(--r12);
+  box-shadow: 0 4px 12px rgba(45,91,227,.3);
+}
+.btn-generate:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-outline {
+  background: var(--white);
+  color: var(--ink3);
+  border: 1px solid var(--line);
+}
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+.btn-copy {
+  background: var(--paper);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  padding: 7px 14px;
+}
+.btn-copy.ok { border-color: #16a34a; color: #16a34a; }
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* ═══════════════════════════════════════
+   RIGHT PANEL CONTENT
+═══════════════════════════════════════ */
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.pane-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ─── PREVIEW FRAME ─── */
+.preview-wrap {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--r16);
+  overflow: hidden;
+  box-shadow: var(--shadow-m);
+}
+.preview-bar {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.preview-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.preview-dot:nth-child(1) { background: #ff5f57; }
+.preview-dot:nth-child(2) { background: #ffbd2e; }
+.preview-dot:nth-child(3) { background: #28c840; }
+.preview-url {
+  flex: 1;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: 8px;
+}
+#preview-body {
+  padding: 24px;
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.preview-empty {
+  text-align: center;
+  color: var(--dim);
+}
+.preview-empty-icon { font-size: 32px; margin-bottom: 8px; }
+.preview-empty-text { font-size: 12px; }
+
+/* ─── CODE BLOCK ─── */
+.code-wrap {
+  background: var(--ink);
+  border-radius: var(--r16);
+  overflow: hidden;
+  box-shadow: var(--shadow-m);
+}
+.code-header {
+  background: var(--ink2);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.code-lang {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+#code-output {
+  padding: 20px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  line-height: 1.8;
+  color: #a8c4e0;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+#toast {
+  position: fixed;
+  bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--ink);
+  color: var(--white);
+  padding: 10px 22px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  transition: all .25s;
+  pointer-events: none;
+  z-index: 999;
+  white-space: nowrap;
+}
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ═══════════════════════════════════════
+   LOADING SPINNER
+═══════════════════════════════════════ */
+.spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+  vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════ */
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: 56px auto 1fr;
+  }
+  .panel-left { border-right: none; border-bottom: 1px solid var(--line); }
+  .panel-right { padding: 20px 16px 40px; }
+}
+
+/* ─── KAEREBA IMPORT ─── */
+.import-area {
+  background: var(--paper);
+  border: 1px dashed var(--line);
+  border-radius: var(--r8);
+  padding: 12px;
+}
+.import-area textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--ink3);
+  resize: vertical;
+  min-height: 72px;
+  line-height: 1.6;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ══════════════════════════════
+       TOP BAR
+  ══════════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-logo">affiliate<span>.</span>gen</div>
+    <div class="topbar-sep"></div>
+    <div class="topbar-hint">💾 IDはブラウザに自動保存されます</div>
+  </header>
+
+  <!-- ══════════════════════════════
+       LEFT PANEL
+  ══════════════════════════════ -->
+  <aside class="panel-left">
+
+    <!-- §1 API ID設定 -->
+    <div class="section open" id="sec-ids">
+      <div class="section-head" onclick="toggleSection('sec-ids')">
+        <div class="section-num active" id="num-ids">1</div>
+        <div class="section-title">APIキー・ID設定</div>
+        <div class="section-chevron">▼</div>
+      </div>
+      <div class="section-body">
+        <div class="field">
+          <label>楽天 Application ID</label>
+          <div class="tag-input">
+            <input type="text" id="rkt-app-id" placeholder="1234567890abcdef" autocomplete="off">
+            <span class="tag-badge app">APP</span>
+          </div>
+          <div class="hint">Rakuten Developers で取得</div>
+        </div>
+        <div class="field">
+          <label>楽天 Affiliate ID (rafcid)</label>
+          <div class="tag-input">
+            <input type="text" id="rkt-aff-id" placeholder="04185783.d21dbbe2.04185784.22c11983" autocomplete="off">
+            <span class="tag-badge rkt">RKT</span>
+          </div>
+          <div class="hint">楽天アフィリエイト管理画面 → 計測ID</div>
+        </div>
+        <div class="field">
+          <label>Amazon トラッキングID</label>
+          <div class="tag-input">
+            <input type="text" id="amz-tag" placeholder="yourname-22" autocomplete="off">
+            <span class="tag-badge amz">AMZ</span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Yahoo! PID</label>
+            <div class="tag-input">
+              <input type="text" id="yho-pid" placeholder="12345678" autocomplete="off">
+              <span class="tag-badge pid">PID</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Yahoo! SID</label>
+            <div class="tag-input">
+              <input type="text" id="yho-sid" placeholder="87654321" autocomplete="off">
+              <span class="tag-badge sid">SID</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- §2 商品検索 -->
+    <div class="section open" id="sec-search">
+      <div class="section-head" onclick="toggleSection('sec-search')">
+        <div class="section-num" id="num-search">2</div>
+        <div class="section-title">商品を検索</div>
+        <div class="section-chevron">▼</div>
+      </div>
+      <div class="section-body">
+        <div class="search-wrap">
+          <input type="text" id="search-kw" placeholder="商品名・キーワードを入力" onkeydown="if(event.key==='Enter')doSearch()">
+          <button class="btn-search" id="btn-search" onclick="doSearch()">検索</button>
+        </div>
+        <div id="search-status" class="search-status" style="display:none;"></div>
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </div>
+
+    <!-- §3 商品情報 -->
+    <div class="section open" id="sec-product">
+      <div class="section-head" onclick="toggleSection('sec-product')">
+        <div class="section-num" id="num-product">3</div>
+        <div class="section-title">商品情報</div>
+        <div class="section-chevron">▼</div>
+      </div>
+      <div class="section-body">
+        <div class="field">
+          <label>商品名</label>
+          <input type="text" id="p-name" placeholder="楽天検索で自動入力されます">
+        </div>
+        <div class="field">
+          <label>価格（円）</label>
+          <input type="number" id="p-price" placeholder="19800">
+        </div>
+        <div class="field">
+          <label>商品画像URL</label>
+          <input type="url" id="p-image" placeholder="https://...">
+        </div>
+        <div class="field">
+          <label>商品説明（任意）</label>
+          <textarea id="p-desc" placeholder="特徴・スペックなど..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- §4 リンク設定 -->
+    <div class="section open" id="sec-links">
+      <div class="section-head" onclick="toggleSection('sec-links')">
+        <div class="section-num" id="num-links">4</div>
+        <div class="section-title">リンク設定</div>
+        <div class="section-chevron">▼</div>
+      </div>
+      <div class="section-body">
+
+        <!-- 楽天 -->
+        <div class="field">
+          <label>🛍 楽天 商品URL</label>
+          <input type="url" id="l-rakuten" placeholder="楽天検索で自動入力されます">
+          <div class="hint">検索で商品を選択すると自動入力</div>
+        </div>
+
+        <!-- Amazon -->
+        <div class="field">
+          <label>🛒 Amazon リンク設定</label>
+          <div class="amz-mode-toggle">
+            <div class="mode-btn active" id="amz-mode-kw" onclick="setAmzMode('kw')">キーワード検索URL</div>
+            <div class="mode-btn" id="amz-mode-asin" onclick="setAmzMode('asin')">ASIN指定</div>
+          </div>
+          <div id="amz-kw-field">
+            <input type="text" id="l-amz-kw" placeholder="空欄なら商品名を自動使用">
+            <div class="hint">空欄の場合は商品名でAmazon検索URLを生成します</div>
+          </div>
+          <div id="amz-asin-field" style="display:none;">
+            <input type="text" id="l-amz-asin" placeholder="例: B0CX8MPDL4">
+            <div class="hint">ASINを入力すると特定商品ページへ直リンク</div>
+          </div>
+        </div>
+
+        <!-- Yahoo! -->
+        <div class="field">
+          <label>🏪 Yahoo!ショッピング 商品URL（任意）</label>
+          <input type="url" id="l-yahoo" placeholder="空欄なら商品名で検索URLを生成">
+          <div class="hint">空欄の場合は商品名でYahoo!検索URLを生成します</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- §5 デザイン -->
+    <div class="section" id="sec-design">
+      <div class="section-head" onclick="toggleSection('sec-design')">
+        <div class="section-num" id="num-design">5</div>
+        <div class="section-title">カードデザイン</div>
+        <div class="section-chevron">▼</div>
+      </div>
+      <div class="section-body">
+        <div class="field-row" style="margin-bottom:12px;">
+          <div class="field">
+            <label>カード幅</label>
+            <input type="text" id="d-width" value="100%">
+          </div>
+          <div class="field">
+            <label>角丸</label>
+            <input type="text" id="d-radius" value="12px">
+          </div>
+        </div>
+        <div class="color-grid" style="margin-bottom:12px;">
+          <div class="color-field">
+            <label>背景</label>
+            <input type="color" id="c-bg" value="#ffffff">
+          </div>
+          <div class="color-field">
+            <label>枠線</label>
+            <input type="color" id="c-border" value="#e5e7eb">
+          </div>
+          <div class="color-field">
+            <label>商品名</label>
+            <input type="color" id="c-title" value="#111827">
+          </div>
+          <div class="color-field">
+            <label>価格</label>
+            <input type="color" id="c-price" value="#c8002a">
+          </div>
+          <div class="color-field">
+            <label>Amazon</label>
+            <input type="color" id="c-amz" value="#e07b00">
+          </div>
+          <div class="color-field">
+            <label>楽天</label>
+            <input type="color" id="c-rkt" value="#c8002a">
+          </div>
+          <div class="color-field">
+            <label>Yahoo!</label>
+            <input type="color" id="c-yho" value="#e60020">
+          </div>
+          <div class="color-field">
+            <label>ボタン文字</label>
+            <input type="color" id="c-btn-txt" value="#ffffff">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- §6 カエレバインポート -->
+    <div class="section" id="sec-import">
+      <div class="section-head" onclick="toggleSection('sec-import')">
+        <div class="section-num">↩</div>
+        <div class="section-title">カエレバからインポート</div>
+        <div class="section-chevron">▼</div>
+      </div>
+      <div class="section-body">
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">カエレバ生成HTMLを貼ると商品情報を自動読み込みします</p>
+        <div class="import-area">
+          <textarea id="kaereba-html" placeholder='<div class="kaerebalink-box" ...'></textarea>
+        </div>
+        <button class="btn btn-outline" style="width:100%;margin-top:8px;justify-content:center;" onclick="importKaereba()">📥 読み込む</button>
+        <div id="import-status" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <!-- 生成ボタン -->
+    <div style="padding:20px;">
+      <button class="btn btn-generate" onclick="generate()">
+        ▶ カードを生成する
+      </button>
+      <button class="btn btn-outline" style="width:100%;justify-content:center;margin-top:8px;" onclick="resetAll()">
+        リセット
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- ══════════════════════════════
+       RIGHT PANEL
+  ══════════════════════════════ -->
+  <main class="panel-right">
+
+    <!-- プレビュー -->
+    <div>
+      <div class="pane-head">
+        <div class="pane-title">プレビュー</div>
+        <button class="btn btn-copy" id="copy-btn" onclick="copyCode()" style="display:none;">コードをコピー</button>
+      </div>
+      <div class="preview-wrap">
+        <div class="preview-bar">
+          <div class="preview-dot"></div>
+          <div class="preview-dot"></div>
+          <div class="preview-dot"></div>
+          <div class="preview-url">blog-preview</div>
+        </div>
+        <div id="preview-body">
+          <div class="preview-empty">
+            <div class="preview-empty-icon">🛍</div>
+            <div class="preview-empty-text">商品を検索して「カードを生成する」をクリック</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- コード出力 -->
+    <div id="code-section" style="display:none;">
+      <div class="pane-head">
+        <div class="pane-title">HTMLコード</div>
+        <button class="btn btn-copy" onclick="copyCode()">コピー</button>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-lang">HTML</span>
+          <span style="font-size:10px;color:var(--muted);">ブログのHTMLブロックに貼り付け</span>
+        </div>
+        <pre id="code-output"></pre>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let selectedItem = null;   // 楽天検索で選んだ商品
+let amzMode = 'kw';        // 'kw' | 'asin'
+
+/* ═══════════════════════════════════════
+   LOCAL STORAGE
+═══════════════════════════════════════ */
+const KEYS = {
+  rktApp: 'afg_rkt_app',
+  rktAff: 'afg_rkt_aff',
+  amzTag: 'afg_amz_tag',
+  yhoPid: 'afg_yho_pid',
+  yhoSid: 'afg_yho_sid',
+};
+
+function saveIds() {
+  localStorage.setItem(KEYS.rktApp, $('rkt-app-id').value);
+  localStorage.setItem(KEYS.rktAff, $('rkt-aff-id').value);
+  localStorage.setItem(KEYS.amzTag, $('amz-tag').value);
+  localStorage.setItem(KEYS.yhoPid, $('yho-pid').value);
+  localStorage.setItem(KEYS.yhoSid, $('yho-sid').value);
+}
+
+function loadIds() {
+  $('rkt-app-id').value = localStorage.getItem(KEYS.rktApp) || '';
+  $('rkt-aff-id').value = localStorage.getItem(KEYS.rktAff) || '';
+  $('amz-tag').value    = localStorage.getItem(KEYS.amzTag) || '';
+  $('yho-pid').value    = localStorage.getItem(KEYS.yhoPid) || '';
+  $('yho-sid').value    = localStorage.getItem(KEYS.yhoSid) || '';
+}
+
+['rkt-app-id','rkt-aff-id','amz-tag','yho-pid','yho-sid'].forEach(id => {
+  document.addEventListener('DOMContentLoaded', () => {
+    const el = $(id);
+    if (el) el.addEventListener('input', saveIds);
+  });
+});
+
+/* ═══════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════ */
+function $(id) { return document.getElementById(id); }
+function val(id) { return ($(id)?.value || '').trim(); }
+
+function toast(msg, duration = 2200) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function toggleSection(id) {
+  const sec = $(id);
+  sec.classList.toggle('open');
+}
+
+/* ═══════════════════════════════════════
+   AMAZON MODE
+═══════════════════════════════════════ */
+function setAmzMode(mode) {
+  amzMode = mode;
+  $('amz-mode-kw').classList.toggle('active', mode === 'kw');
+  $('amz-mode-asin').classList.toggle('active', mode === 'asin');
+  $('amz-kw-field').style.display  = mode === 'kw'   ? '' : 'none';
+  $('amz-asin-field').style.display = mode === 'asin' ? '' : 'none';
+}
+
+/* ═══════════════════════════════════════
+   RAKUTEN API SEARCH
+═══════════════════════════════════════ */
+async function doSearch() {
+  const appId = val('rkt-app-id');
+  const kw    = val('search-kw');
+
+  if (!appId) {
+    showStatus('⚠ 楽天 Application IDを入力してください（§1）', 'error');
+    return;
+  }
+  if (!kw) {
+    showStatus('⚠ 検索キーワードを入力してください', 'error');
+    return;
+  }
+
+  const btn = $('btn-search');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+  showStatus('楽天市場を検索中...', '');
+  $('search-results').innerHTML = '';
+
+  const affId = val('rkt-aff-id');
+
+  // URL組み立て（JSONP）
+  const params = new URLSearchParams({
+    applicationId: appId,
+    keyword: kw,
+    hits: 12,
+    formatVersion: 2,
+    imageFlag: 1,
+    ...(affId ? { affiliateId: affId } : {}),
+  });
+
+  const callbackName = 'rakutenCb_' + Date.now();
+  const url = `https://app.rakuten.co.jp/services/api/IchibaItem/Search/20220601?${params}&callback=${callbackName}`;
+
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      reject(new Error('タイムアウト'));
+    }, 8000);
+
+    window[callbackName] = (data) => {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+      try {
+        renderResults(data, affId);
+        resolve();
+      } catch(e) {
+        reject(e);
+      }
+    };
+
+    const script = document.createElement('script');
+    script.src = url;
+    script.onerror = () => {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+      reject(new Error('API接続エラー'));
+    };
+    document.head.appendChild(script);
+  }).catch(err => {
+    showStatus(`❌ ${err.message}。Application IDを確認してください。`, 'error');
+  }).finally(() => {
+    btn.disabled = false;
+    btn.textContent = '検索';
+  });
+}
+
+function renderResults(data, affId) {
+  const wrap = $('search-results');
+
+  if (!data || !data.Items || data.Items.length === 0) {
+    showStatus('商品が見つかりませんでした', '');
+    return;
+  }
+
+  hideStatus();
+  wrap.innerHTML = '';
+
+  data.Items.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'result-item';
+    div.dataset.idx = i;
+
+    const imgUrl = (item.mediumImageUrls?.[0] || item.smallImageUrls?.[0] || '').replace('?_ex=128x128','') || '';
+    const price  = Number(item.itemPrice || 0).toLocaleString();
+    const name   = item.itemName || '';
+    const shop   = item.shopName || '';
+
+    // affiliateUrl が返ってきたらそれを使う、なければ itemUrl
+    const affiliateUrl = item.affiliateUrl || '';
+    const itemUrl      = item.itemUrl || '';
+    const linkUrl      = affiliateUrl || itemUrl;
+
+    div.innerHTML = `
+      ${imgUrl ? `<img class="result-img" src="${imgUrl}" loading="lazy" alt="">` : '<div class="result-img"></div>'}
+      <div class="result-info">
+        <div class="result-name">${escHtml(name)}</div>
+        <div class="result-price">¥${price}</div>
+        <div class="result-shop">${escHtml(shop)}</div>
+      </div>
+    `;
+
+    div.addEventListener('click', () => {
+      document.querySelectorAll('.result-item').forEach(el => el.classList.remove('selected'));
+      div.classList.add('selected');
+      fillProduct({ name, price: item.itemPrice, imgUrl, shop, linkUrl, kw: val('search-kw') });
+    });
+
+    wrap.appendChild(div);
+  });
+}
+
+function fillProduct({ name, price, imgUrl, shop, linkUrl, kw }) {
+  $('p-name').value  = name;
+  $('p-price').value = price || '';
+  $('p-image').value = imgUrl || '';
+  $('l-rakuten').value = linkUrl || '';
+
+  // Amazon：キーワード欄が空なら商品名をセット
+  if (!val('l-amz-kw') && !val('l-amz-asin')) {
+    $('l-amz-kw').value = name;
+  }
+  // Yahoo! キーワードは商品名で検索URLを使うので特になにもしない
+
+  selectedItem = { name, price, imgUrl, shop, linkUrl, kw };
+  toast('✓ 商品情報を入力しました');
+}
+
+function showStatus(msg, type) {
+  const el = $('search-status');
+  el.textContent = msg;
+  el.className = 'search-status' + (type === 'error' ? ' error' : '');
+  el.style.display = 'block';
+}
+function hideStatus() {
+  $('search-status').style.display = 'none';
+}
+
+/* ═══════════════════════════════════════
+   LINK BUILDERS
+═══════════════════════════════════════ */
+function buildRakutenLink() {
+  const url   = val('l-rakuten');
+  const affId = val('rkt-aff-id');
+  if (!url) return '';
+  // affiliateUrl が既に含まれている場合はそのまま使う
+  if (url.includes('hb.afl.rakuten.co.jp') || url.includes('affiliate')) return url;
+  // なければ手動でラップ（rafcidがあれば）
+  if (affId) {
+    return `https://hb.afl.rakuten.co.jp/ichiba/0_0/?pc=${encodeURIComponent(url)}&m=http%3A%2F%2Fm.rakuten.co.jp%2F&rafcid=${encodeURIComponent(affId)}`;
+  }
+  return url;
+}
+
+function buildAmazonLink() {
+  const tag = val('amz-tag');
+
+  if (amzMode === 'asin') {
+    const asin = val('l-amz-asin');
+    if (!asin) return '';
+    let url = `https://www.amazon.co.jp/dp/${asin}/`;
+    if (tag) url += `?tag=${encodeURIComponent(tag)}`;
+    return url;
+  } else {
+    const kw = val('l-amz-kw') || val('p-name');
+    if (!kw) return '';
+    let url = `https://www.amazon.co.jp/s?k=${encodeURIComponent(kw)}`;
+    if (tag) url += `&tag=${encodeURIComponent(tag)}`;
+    return url;
+  }
+}
+
+function buildYahooLink() {
+  const pid = val('yho-pid');
+  const sid = val('yho-sid');
+  const directUrl = val('l-yahoo');
+
+  const buildParams = (base) => {
+    if (!pid && !sid) return base;
+    const sep = base.includes('?') ? '&' : '?';
+    const parts = [];
+    if (pid) parts.push(`pid=${encodeURIComponent(pid)}`);
+    if (sid) parts.push(`sid=${encodeURIComponent(sid)}`);
+    return base + sep + parts.join('&');
+  };
+
+  if (directUrl) {
+    return buildParams(directUrl);
+  }
+  // キーワード検索URL
+  const kw = val('p-name');
+  if (!kw) return '';
+  const base = `https://shopping.yahoo.co.jp/search?p=${encodeURIComponent(kw)}`;
+  return buildParams(base);
+}
+
+/* ═══════════════════════════════════════
+   BUILD CARD HTML
+═══════════════════════════════════════ */
+function buildCardHTML() {
+  const name   = val('p-name');
+  const price  = val('p-price');
+  const imgUrl = val('p-image');
+  const desc   = val('p-desc');
+  const width  = val('d-width') || '100%';
+  const radius = val('d-radius') || '12px';
+  const cBg    = $('c-bg').value;
+  const cBrd   = $('c-border').value;
+  const cTitle = $('c-title').value;
+  const cPrice = $('c-price').value;
+  const cAmz   = $('c-amz').value;
+  const cRkt   = $('c-rkt').value;
+  const cYho   = $('c-yho').value;
+  const cBtnT  = $('c-btn-txt').value;
+
+  const rktLink = buildRakutenLink();
+  const amzLink = buildAmazonLink();
+  const yhoLink = buildYahooLink();
+
+  const buttons = [];
+  if (amzLink) buttons.push({ href: amzLink, label: 'Amazonで見る',           color: cAmz, icon: '🛒' });
+  if (rktLink) buttons.push({ href: rktLink, label: '楽天市場で見る',          color: cRkt, icon: '🛍' });
+  if (yhoLink) buttons.push({ href: yhoLink, label: 'Yahoo!ショッピングで見る', color: cYho, icon: '🏪' });
+
+  const imgHtml = imgUrl ? `
+    <div style="flex-shrink:0;width:110px;height:110px;border-radius:8px;overflow:hidden;background:#f3f4f6;">
+      <img src="${escAttr(imgUrl)}" alt="${escAttr(name)}" style="width:100%;height:100%;object-fit:cover;">
+    </div>` : '';
+
+  const priceHtml = price ? `
+    <p style="font-size:20px;font-weight:800;color:${cPrice};margin:4px 0 10px;letter-spacing:-0.02em;font-family:-apple-system,sans-serif;">
+      ¥${Number(price).toLocaleString()}<span style="font-size:11px;font-weight:400;color:#6b7280;margin-left:4px;">（税込）</span>
+    </p>` : '';
+
+  const descHtml = desc ? `
+    <p style="font-size:13px;color:#6b7280;line-height:1.6;margin-bottom:12px;">${escHtml(desc)}</p>` : '';
+
+  const btnsHtml = buttons.map(b => `
+    <a href="${escAttr(b.href)}" target="_blank" rel="noopener sponsored"
+      style="display:inline-flex;align-items:center;gap:5px;padding:8px 16px;background:${b.color};color:${cBtnT};text-decoration:none;border-radius:6px;font-size:12px;font-weight:700;font-family:-apple-system,sans-serif;line-height:1;"
+      onmouseover="this.style.opacity='.82'" onmouseout="this.style.opacity='1'"
+    >${b.icon} ${b.label}</a>`).join('\n    ');
+
+  return `<!-- アフィリエイト商品カード -->
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;background:${cBg};border:1.5px solid ${cBrd};border-radius:${radius};padding:20px;width:${width};max-width:100%;box-sizing:border-box;box-shadow:0 2px 12px rgba(0,0,0,.06);">
+  <div style="display:flex;gap:16px;align-items:flex-start;">
+    ${imgHtml}
+    <div style="flex:1;min-width:0;">
+      <p style="font-size:15px;font-weight:700;color:${cTitle};line-height:1.4;margin-bottom:6px;">${escHtml(name)}</p>
+      ${priceHtml}
+      ${descHtml}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+    ${btnsHtml}
+      </div>
+    </div>
+  </div>
+  <p style="font-size:10px;color:#9ca3af;margin-top:14px;text-align:right;">※ アフィリエイト広告を含みます</p>
+</div>`;
+}
+
+/* ═══════════════════════════════════════
+   GENERATE
+═══════════════════════════════════════ */
+function generate() {
+  const name = val('p-name');
+  if (!name) {
+    toast('⚠ 商品名を入力してください');
+    return;
+  }
+
+  const html = buildCardHTML();
+
+  // Preview
+  const body = $('preview-body');
+  body.style.display = '';
+  body.innerHTML = `<div style="padding:0;width:100%;">${html}</div>`;
+
+  // Code
+  $('code-output').textContent = html;
+  $('code-section').style.display = '';
+  $('copy-btn').style.display = '';
+
+  body.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ═══════════════════════════════════════
+   COPY
+═══════════════════════════════════════ */
+function copyCode() {
+  const code = $('code-output').textContent;
+  if (!code) { toast('先にカードを生成してください'); return; }
+  navigator.clipboard.writeText(code).then(() => {
+    toast('✓ HTMLコードをコピーしました');
+    document.querySelectorAll('.btn-copy').forEach(b => {
+      b.textContent = '✓ コピー済み';
+      b.classList.add('ok');
+      setTimeout(() => {
+        b.textContent = 'コードをコピー';
+        b.classList.remove('ok');
+      }, 2000);
+    });
+  }).catch(() => toast('コピーに失敗しました'));
+}
+
+/* ═══════════════════════════════════════
+   KAEREBA IMPORT
+═══════════════════════════════════════ */
+function importKaereba() {
+  const html = val('kaereba-html');
+  const status = $('import-status');
+  if (!html) { status.textContent = '⚠ HTMLを貼り付けてください'; return; }
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  const filled = [];
+
+  // 商品名
+  const nameEl = doc.querySelector('.kaerebalink-name a, .booklink-name a');
+  if (nameEl) { $('p-name').value = nameEl.textContent.trim(); filled.push('商品名'); }
+
+  // 画像
+  const imgEl = doc.querySelector('.kaerebalink-image img, .booklink-image img');
+  if (imgEl) {
+    const src = (imgEl.getAttribute('src') || '').replace(/[?&]_ex=\d+x\d+/, '').replace(/\?$/, '');
+    $('p-image').value = src;
+    filled.push('画像');
+  }
+
+  // 楽天URL
+  for (const el of doc.querySelectorAll('a[href*="hb.afl.rakuten.co.jp"]')) {
+    try {
+      const u = new URL(el.getAttribute('href'));
+      const pc = u.searchParams.get('pc');
+      if (pc) { $('l-rakuten').value = decodeURIComponent(pc); filled.push('楽天URL'); }
+      const rafcid = u.searchParams.get('rafcid');
+      if (rafcid && !val('rkt-aff-id')) { $('rkt-aff-id').value = rafcid; filled.push('楽天affiliateId'); }
+    } catch(e) {}
+    break;
+  }
+
+  // Amazon URL
+  for (const el of doc.querySelectorAll('a[href*="amazon.co.jp"]')) {
+    const href = el.getAttribute('href') || '';
+    const asinM = href.match(/\/dp\/([A-Z0-9]{10})/);
+    if (asinM) {
+      setAmzMode('asin');
+      $('l-amz-asin').value = asinM[1];
+      filled.push('Amazon ASIN');
+    }
+    const u = new URL(href);
+    const tag = u.searchParams.get('tag');
+    if (tag && !val('amz-tag')) { $('amz-tag').value = tag; filled.push('AmazonタグID'); }
+    break;
+  }
+
+  if (!filled.length) {
+    status.textContent = '⚠ カエレバのHTMLが認識できませんでした';
+    status.style.color = 'var(--rkt)';
+    return;
+  }
+  status.textContent = `✓ 読み込み完了：${filled.join('・')}`;
+  status.style.color = '#16a34a';
+  setTimeout(() => { status.textContent = ''; }, 4000);
+  toast('✓ カエレバから商品情報を読み込みました');
+}
+
+/* ═══════════════════════════════════════
+   RESET
+═══════════════════════════════════════ */
+function resetAll() {
+  ['p-name','p-price','p-image','p-desc','l-rakuten','l-amz-kw','l-amz-asin','l-yahoo','search-kw'].forEach(id => {
+    const el = $(id);
+    if (el) el.value = '';
+  });
+  $('search-results').innerHTML = '';
+  hideStatus();
+  $('preview-body').innerHTML = `
+    <div class="preview-empty">
+      <div class="preview-empty-icon">🛍</div>
+      <div class="preview-empty-text">商品を検索して「カードを生成する」をクリック</div>
+    </div>`;
+  $('code-section').style.display = 'none';
+  $('copy-btn').style.display = 'none';
+  selectedItem = null;
+  setAmzMode('kw');
+  toast('リセットしました');
+}
+
+/* ═══════════════════════════════════════
+   ESCAPE HELPERS
+═══════════════════════════════════════ */
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(s) {
+  return String(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  loadIds();
+  // ID入力欄のイベント登録
+  ['rkt-app-id','rkt-aff-id','amz-tag','yho-pid','yho-sid'].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener('input', saveIds);
+  });
+  // Enter で検索
+  $('search-kw').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSearch();
+  });
+});
+</script>
+</body>
+</html>
